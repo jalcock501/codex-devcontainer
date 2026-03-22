@@ -1,56 +1,45 @@
-# Generic Podman Devcontainer Template
+# Podman Devcontainer for VS Code and Codex
 
-## What this is
-A reusable VS Code devcontainer template for:
-- JavaScript / TypeScript
-- Python
-- AWS
-- Terraform
-- Codex in VS Code
+## About
+This repo is a lightweight starting point for working in VS Code with a Podman-based devcontainer and Codex available inside the container.
 
-## Assumptions
-- Host OS: Linux
-- Runtime: rootless Podman
-- VS Code Dev Containers configured to use `podman`
+It is aimed at people who want a practical, ready-to-open setup instead of assembling one from scratch. The container includes Python, Node.js, common CLI tools, sensible editor defaults, and a Codex config that works with an approval-based workflow.
 
-## Setup
-1. Copy this repo as the base for a new project.
-2. Open the folder in VS Code.
-3. Run: `Dev Containers: Rebuild and Reopen in Container`
-4. Sign in to Codex in VS Code.
-5. Start coding.
+The setup also leans a bit more conservative than a default devcontainer. It runs with a read-only root filesystem, drops Linux capabilities, uses `tmpfs` for temporary directories, and keeps the user home directory on a named volume. At the same time, it still bind-mounts the repo into `/workspace`, so it should be thought of as a safer development environment, not full isolation.
 
-## Secure Profile
-Use `.devcontainer/devcontainer.secure.json` when you want a more isolated AI workspace.
+## Why Use It
+Use this repo if you want:
+- a clean VS Code + Podman devcontainer baseline
+- Codex configured to work inside the container
+- Python and Node.js tooling available out of the box
+- a setup that is a little more locked down than the default devcontainer experience
+- a simple foundation you can copy and adapt for your own projects
 
-This profile changes the security model in a few important ways:
-- Removes host networking.
-- Uses a named volume for `/workspace` instead of bind-mounting the host checkout.
-- Uses a separate named volume for `/home/vscode`.
-- Runs with a read-only container root filesystem plus `tmpfs` scratch space.
-- Keeps a smaller extension set by removing AWS and Terraform tooling from the secure profile.
-- Skips Terraform installation entirely in the secure image build.
-- Keeps host networking during the image build as a compatibility fallback for some rootless Podman hosts where isolated build networking fails.
+It is especially useful if you want one place to keep:
+- the container build in [`.devcontainer/Dockerfile`](/workspace/.devcontainer/Dockerfile)
+- runtime settings in [`.devcontainer/devcontainer.json`](/workspace/.devcontainer/devcontainer.json)
+- Codex defaults in [`.codex/config.toml`](/workspace/.codex/config.toml)
+- local agent rules in [`AGENT.md`](/workspace/AGENT.md)
 
-### Important limitation
-This is a hardened container profile, not perfect isolation from the host. If you want strong isolation from host secrets, run this devcontainer inside a dedicated VM and avoid mounting any host credentials, agent sockets, or cloud config directories into that VM.
+## How To Use It
+1. Open this folder in VS Code.
+2. Make sure the Dev Containers extension is set up to use Podman on your machine.
+3. Run `Dev Containers: Rebuild and Reopen in Container`.
+4. Sign in to the OpenAI extension if needed.
+5. Start working inside the container.
 
-On some Linux rootless Podman setups, isolated build networking depends on `slirp4netns` and `/dev/net/tun`. If that path is unavailable, the secure profile still uses host networking during the image build so `apt-get` can succeed. Runtime isolation is still improved because the running container does not use host networking.
+When the container is created, [`.devcontainer/post-create.sh`](/workspace/.devcontainer/post-create.sh) prepares the home and cache directories, marks `/workspace` as a safe Git directory, and turns off `npm fund` and `npm audit` prompts.
 
-### How to use the secure profile
-1. In VS Code, run `Dev Containers: Open Folder in Container...` or `Dev Containers: Rebuild and Reopen in Container`.
-2. Choose `.devcontainer/devcontainer.secure.json` when prompted for the configuration file.
-3. Copy only the files you want the AI to see into the container workspace volume.
+## What's Included
+The current image installs:
+- Python 3, `pip`, and `venv`
+- Node.js and `npm`
+- common tools such as `git`, `curl`, `wget`, `jq`, `ripgrep`, `less`, and `procps`
+- build utilities such as `build-essential`, `unzip`, `gnupg`, and `software-properties-common`
 
-### Recommended operating model
-- Keep the secure profile for AI-assisted coding only.
-- Do cloud, infra, and deployment work in a separate container or VM.
-- Do not mount `~/.aws`, `~/.ssh`, `~/.gitconfig`, Docker or Podman sockets, or other host credential material.
-- Use dedicated low-privilege credentials if network access is required.
-- Prefer a disposable repo snapshot over a live checkout if the project may contain secrets.
+The devcontainer also configures a small VS Code extension set for Python, formatting, linting, and the OpenAI extension.
 
 ## Notes
-- Repo config for Codex lives in `.codex/config.toml`
-- Agent rules live in `AGENTS.md`
-- This template intentionally mounts only the repo plus a container-only home volume
-- Bracket pair colorization is built into VS Code
+- Codex is currently configured for `gpt-5.4` with `approval_policy = "on-request"` and `sandbox_mode = "workspace-write"` in [`.codex/config.toml`](/workspace/.codex/config.toml)
+- Terraform installation is currently disabled in the container build
+- This repo currently has one devcontainer definition: [`.devcontainer/devcontainer.json`](/workspace/.devcontainer/devcontainer.json)
